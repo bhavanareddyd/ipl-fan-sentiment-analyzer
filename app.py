@@ -3,6 +3,8 @@ import pandas as pd
 from textblob import TextBlob
 from wordcloud import WordCloud
 import matplotlib.pyplot as plt
+from collections import Counter 
+
 
 # -----------------------------
 # PAGE CONFIG
@@ -91,6 +93,45 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+# -----------------------------
+# PLAYER SELECTION
+# -----------------------------
+
+player = st.selectbox(
+    "🏏 Select Player",
+    [
+        "Virat Kohli",
+        "Rohit Sharma",
+        "MS Dhoni",
+        "Rajat Patidar",
+        "Jasprit Bumrah",
+        "Hardik Pandya",
+        "KL Rahul",
+        "Shubman Gill",
+        "Ruturaj Gaikwad",
+        "Yashasvi Jaiswal",
+        "Sanju Samson",
+        "Suryakumar Yadav",
+        "Ravindra Jadeja",
+        "Mohammed Siraj",
+        "Arshdeep Singh",
+        "Axar Patel",
+        "Kuldeep Yadav",
+        "Shreyas Iyer",
+        "Abhishek Sharma",
+        "Tilak Varma",
+        "Rinku Singh"
+    ]
+)
+
+custom_player = st.text_input(
+    "Or Enter Any Player Name"
+)
+
+if custom_player:
+    player = custom_player
+
+st.info(f"🏏 Currently Analyzing: {player}")
 
 # -----------------------------
 # FILE UPLOAD
@@ -142,6 +183,30 @@ else:
     try:
 
         df = pd.read_csv(uploaded_file)
+        #-----------------------------
+        # PLAYER FILTER
+        # -----------------------------
+        filtered_df = df[
+            df["comment"].astype(str).str.contains(
+                player,
+                case=False,
+                na=False
+            )
+        ]
+
+        if len(filtered_df) > 0:
+
+            st.success(
+                f"✅ Found {len(filtered_df)} comments about {player}"
+            )
+
+            df = filtered_df
+
+        else:
+
+            st.warning(
+                f"⚠️ No comments found about {player}. Showing all comments."
+            )
 
         if "comment" not in df.columns:
 
@@ -186,7 +251,61 @@ else:
         neutral = len(
             df[df["Sentiment"] == "Neutral"]
         )
+        
+        # -----------------------------
+        # SENTIMENT PERCENTAGES
+        # -----------------------------
+        total = len(df)
 
+        positive_pct = round(
+            (positive / total) * 100, 1
+        ) if total > 0 else 0
+
+        negative_pct = round(
+            (negative / total) * 100, 1
+        ) if total > 0 else 0
+
+        neutral_pct = round(
+            (neutral / total) * 100, 1
+        ) if total > 0 else 0
+        # -----------------------------
+        # DASHBOARD SUMMARY
+        # -----------------------------
+
+        total_comments = len(df)
+
+        if positive > negative:
+            overall_mood = "😊 Positive"
+
+        elif negative > positive:
+            overall_mood = "😡 Negative"
+
+        else:
+            overall_mood = "😐 Neutral"
+
+        st.markdown(f"""
+<div style="
+background: linear-gradient(135deg, #1E1E1E, #2D2D2D);
+padding: 25px;
+border-radius: 15px;
+border: 2px solid #FFD700;
+margin-bottom: 20px;
+">
+
+<h2 style="color:#FFD700;">
+🏆 Dashboard Summary
+</h2>
+
+<h4>🏆 Team: {team}</h4>
+
+<h4>🏏 Player: {player}</h4>
+
+<h4>📊 Comments Analyzed: {total_comments}</h4>
+
+<h4>😊 Overall Mood: {overall_mood}</h4>
+
+</div>
+""", unsafe_allow_html=True)
         # -----------------------------
         # METRICS
         # -----------------------------
@@ -195,19 +314,41 @@ else:
         with col1:
             st.metric(
                 "😊 Positive",
-                positive
+                f"{positive_pct}%"
             )
 
         with col2:
             st.metric(
                 "😐 Neutral",
-                neutral
+                f"{neutral_pct}%"
             )
 
         with col3:
             st.metric(
                 "😡 Negative",
-                negative
+                f"{negative_pct}%"
+            )
+        # -----------------------------
+        # AI INSIGHTS
+        # -----------------------------
+        st.subheader("🤖 AI Match Insight")
+
+        if positive > negative:
+
+            st.success(
+                f"Fans are highly positive about {team}. Discussions around {player} are mostly favorable."
+            )
+
+        elif negative > positive:
+
+            st.error(
+                f"Fans are unhappy with {team}. Discussions around {player} contain more criticism than praise."
+            )
+
+        else:
+
+            st.info(
+                f"Fan sentiment for {team} is currently balanced."
             )
 
         # -----------------------------
@@ -289,6 +430,26 @@ else:
         ax3.axis("off")
 
         st.pyplot(fig3)
+        # -----------------------------
+        # TRENDING KEYWORDS
+        # -----------------------------
+        st.subheader("🔥 Trending Keywords")
+
+        words = (
+            " ".join(
+                df["comment"].astype(str)
+            )
+            .lower()
+            .split()
+        )
+
+        common_words = Counter(words).most_common(10)
+
+        for word, count in common_words:
+
+            st.write(
+                f"🏏 {word} : {count}"
+            )
 
         # -----------------------------
         # TOP COMMENTS
